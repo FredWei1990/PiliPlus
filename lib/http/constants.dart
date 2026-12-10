@@ -14,5 +14,7 @@ abstract final class HttpString {
   static const String accountBaseUrl = 'https://account.bilibili.com';
   static const String mallBaseUrl = 'https://mall.bilibili.com';
 
-  static const String sponsorBlockBaseUrl = 'https://www.bsbsb.top';
+  /// BilibiliSponsorBlock (BiliFlashDrop) 官方主节点。
+  /// 完整节点列表见 lib/http/sponsor_block_servers.dart。
+  static const String sponsorBlockBaseUrl = 'https://bsb.prts.cc';
 }
