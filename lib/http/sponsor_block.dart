@@ -158,4 +158,123 @@ abstract final class SponsorBlock {
 
   static Future<LoadingState<UserInfo>> userInfo(
     List<String> query, {
-    String? user
+    String? userId,
+  }) async {
+    final res = await _withFailover(
+      (server) => Request().get(
+        _api(server, SponsorBlockApi.userInfo),
+        queryParameters: {
+          'userID': userId ?? Pref.blockUserID,
+          'values': jsonEncode(query),
+        },
+        options: options,
+      ),
+    );
+    if (res.statusCode == 200) {
+      return Success(UserInfo.fromJson(res.data));
+    }
+    return getErrMsg(res);
+  }
+
+  static Future<LoadingState<List<SegmentItemModel>>> postSkipSegments({
+    required String bvid,
+    required int cid,
+    required double videoDuration,
+    required List<PostSegmentModel> segments,
+  }) async {
+    final res = await _withFailover(
+      (server) => Request().post(
+        _api(server, SponsorBlockApi.skipSegments),
+        data: {
+          'videoID': bvid,
+          'cid': cid.toString(),
+          'userID': Pref.blockUserID,
+          'userAgent': kDebugMode
+              ? Constants.userAgent
+              : '${Constants.appName}/${BuildConfig.versionName}',
+          'videoDuration': videoDuration,
+          'segments': segments
+              .map(
+                (item) => {
+                  'segment': [item.segment.first, item.segment.second],
+                  'category': item.category.name,
+                  'actionType': item.actionType.name,
+                },
+              )
+              .toList(),
+        },
+        options: options,
+      ),
+    );
+
+    if (res.statusCode == 200) {
+      if (res.data case final List list) {
+        return Success(list.map((i) => SegmentItemModel.fromJson(i)).toList());
+      }
+    }
+    return getErrMsg(res);
+  }
+
+  /// {
+  ///   "bvID": string,     // B站视频BVID
+  ///   "cid": string,      // 视频CID
+  ///   "ytbID": string,    // YouTube视频ID
+  ///   "UUID": string,     // 绑定记录的UUID
+  ///   "votes": int,       // 绑定记录的投票数
+  ///   "locked": int,      // 绑定记录是否锁定
+  /// }
+  static Future<LoadingState<String>> getPortVideo({
+    required String bvid,
+    required int cid,
+  }) async {
+    final res = await _withFailover(
+      (server) => Request().get(
+        _api(server, SponsorBlockApi.portVideo),
+        queryParameters: {
+          'videoID': bvid,
+          'cid': cid.toString(),
+        },
+        options: options,
+      ),
+    );
+
+    if (res.statusCode == 200) {
+      if (res.data case final Map<String, dynamic> data) {
+        if (data['ytbID'] case String ytbId) {
+          return Success(ytbId);
+        }
+      }
+    }
+    return getErrMsg(res);
+  }
+
+  static Future<LoadingState<String>> postPortVideo({
+    required String bvid,
+    required int cid,
+    required String ytbId,
+    required int videoDuration,
+  }) async {
+    final res = await _withFailover(
+      (server) => Request().post(
+        _api(server, SponsorBlockApi.portVideo),
+        data: {
+          'bvID': bvid,
+          'cid': cid.toString(),
+          'ytbID': ytbId,
+          'userID': Pref.blockUserID,
+          'biliDuration': videoDuration,
+        },
+        options: options,
+      ),
+    );
+
+    if (res.statusCode == 200) {
+      if (res.data case final Map<String, dynamic> data) {
+        if (data['UUID'] case String uuid) {
+          return Success(uuid);
+        }
+      }
+    }
+    return getErrMsg(res);
+  }
+}
