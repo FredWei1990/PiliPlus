@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/http/init.dart';
+import 'package:PiliPlus/utils/accounts/account.dart' show NoAccount;
 import 'package:PiliPlus/utils/storage.dart' show GStorage;
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:dio/dio.dart';
@@ -21,7 +22,7 @@ abstract final class SponsorBlockServers {
       'https://nkbe.top/bilisponsorblock/servers.v4.json';
 
   /// 内置节点列表（catalog 拉取失败时使用）。
-  /// 顺序与官方 servers.v4.json 保持一致：primary 在前，mirror 在后。
+  /// 顺序与 servers.v4.json（2026-12-17 版）保持一致：primary 在前，mirror 在后。
   static const List<String> builtinServers = [
     'https://bsb.prts.cc',
     'https://bsb.mugendaimewtype.com',
@@ -32,6 +33,16 @@ abstract final class SponsorBlockServers {
     'https://bsb.9612306.xyz',
     'https://eo.bsb.9612306.xyz',
     'https://bsb.nkbe.top',
+    'https://bili.vps-hz2-ali.wzjer.com',
+    'https://bsb.0doo.dev',
+    'https://bsbvc.nekoha149.dpdns.org',
+    'https://bsb.konfan.cn',
+    'https://bsb.zengjt.com',
+    'https://bsb.rhinelab.top',
+    'https://bsb.wufeng.site',
+    'https://bsb.cerha.cc.cd',
+    'https://mirror.yqu.moe',
+    'https://bsb.tongle.dev',
   ];
 
   static List<String> _servers = List.unmodifiable(builtinServers);
@@ -74,6 +85,7 @@ abstract final class SponsorBlockServers {
         catalogUrl,
         options: Options(
           followRedirects: true,
+          extra: const {'account': NoAccount()},
           receiveTimeout: const Duration(seconds: 10),
           sendTimeout: const Duration(seconds: 10),
         ),
@@ -153,9 +165,10 @@ abstract final class SponsorBlockServers {
   static Future<bool> checkCurrent() async {
     try {
       final res = await Request().get(
-        '$current/api/status',
+        '$current/api/ready',
         options: Options(
           followRedirects: true,
+          extra: const {'account': NoAccount()},
           receiveTimeout: const Duration(seconds: 10),
         ),
       );

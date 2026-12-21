@@ -10,21 +10,23 @@ import 'package:PiliPlus/models/common/sponsor_block/post_segment_model.dart';
 import 'package:PiliPlus/models/common/sponsor_block/segment_type.dart';
 import 'package:PiliPlus/models_new/sponsor_block/segment_item.dart';
 import 'package:PiliPlus/models_new/sponsor_block/user_info.dart';
+import 'package:PiliPlus/utils/accounts/account.dart' show NoAccount;
 import 'package:PiliPlus/utils/storage_pref.dart';
-import 'package:PiliPlus/utils/utils.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 
-/// BilibiliSponsorBlock (BiliFlashDrop) API 适配。
+/// BilibiliSponsorBlock (BiliFlashDrop) API 适配（对应插件 v0.25.2 / 最新 master）。
 ///
 /// 原实现对接 hanydd/BilibiliSponsorBlock（已停服），现改用
 /// BilibiliSponsorBlock/plugin + server 的多节点协议。
-/// 路径与字段基本兼容，主要变化是节点可动态切换与故障转移。
+/// 路径与字段基本兼容；健康检查使用 /api/ready（与插件保持一致），
+/// 节点可动态切换并做故障转移。空降请求使用 NoAccount，不携带 B 站账号 Cookie。
 abstract final class SponsorBlock {
   static String get blockServer => SponsorBlockServers.current;
 
   static final options = Options(
     followRedirects: true,
+    extra: const {'account': NoAccount()},
     headers: kDebugMode
         ? null
         : {
@@ -141,16 +143,15 @@ abstract final class SponsorBlock {
     return res.statusCode == 200 ? const Success(null) : getErrMsg(res);
   }
 
-  static Future<LoadingState<void>> uptimeStatus() async {
+  /// 节点健康检查。上游插件从 v0.25.x 起改用 GET /api/ready，返回 200（正文 OK）。
+  static Future<LoadingState<void>> ready() async {
     final res = await _withFailover(
       (server) => Request().get(
-        _api(server, SponsorBlockApi.uptimeStatus),
+        _api(server, SponsorBlockApi.ready),
         options: options,
       ),
     );
-    if (res.statusCode == 200 &&
-        res.data is String &&
-        Utils.isStringNumeric(res.data)) {
+    if (res.statusCode == 200) {
       return const Success(null);
     }
     return getErrMsg(res);
